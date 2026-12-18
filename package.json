@@ -1,0 +1,64 @@
+{
+  "name": "ufficio-creator",
+  "productName": "Ufficio Creator",
+  "version": "1.1.0",
+  "description": "L'ufficio AI del canale: parli col Direttore e guardi i reparti lavorare.",
+  "main": "main.js",
+  "author": "Ufficio Creator",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "vendor": "node scripts/vendor.js",
+    "dist:mac": "electron-builder --mac zip --arm64 --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.2",
+    "three": "^0.187.0"
+  },
+  "build": {
+    "appId": "it.damianosette.ufficiocreator",
+    "productName": "Ufficio Creator",
+    "copyright": "Ufficio Creator",
+    "asar": true,
+    "files": [
+      "main.js",
+      "aggiorna.js",
+      "canale.js",
+      "preload.js",
+      "renderer/**/*",
+      "assets/**/*",
+      "ufficio/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "NSAppleEventsUsageDescription": "Ufficio Creator apre il Terminale per installare e collegare Claude Code."
+      }
+    },
+    "artifactName": "Ufficio-Creator-${version}-mac-${arch}.${ext}",
+    "publish": null
+  },
+  "dependencies": {}
+}

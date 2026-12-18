@@ -1,0 +1,1 @@
+Plancia del canale: numeri, traguardi con data stimata (monetizzazione, fan funding, iscritti), piano delle uscite con stima delle views, proiezione a 12 mesi e analisi dei video fatti. Aggiornamenti automatici dell'app. Opzione per far usare Chrome al Direttore.

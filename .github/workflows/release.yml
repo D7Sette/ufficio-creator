@@ -1,0 +1,40 @@
+name: Costruisci app Mac
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Versione dal tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+      - run: npm ci
+      - run: node scripts/vendor.js
+      - name: Costruisci
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac dir --arm64 --x64 --publish never
+      - name: Firma ad-hoc e zip
+        run: |
+          V=$(node -p "require('./package.json').version")
+          for pair in "mac-arm64:arm64" "mac:x64"; do
+            d=${pair%%:*}; a=${pair##*:}
+            codesign --force --deep --sign - "dist/$d/Ufficio Creator.app"
+            codesign --verify --deep "dist/$d/Ufficio Creator.app"
+            ditto -c -k --keepParent "dist/$d/Ufficio Creator.app" "dist/Ufficio-Creator-$V-mac-$a.zip"
+          done
+          ls -la dist/*.zip
+      - name: Pubblica la release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Ufficio Creator ${GITHUB_REF_NAME#v}" --notes-file NOTE-VERSIONE.md

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ufficio Creator</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/jsm/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><span class="logo">UC</span><div><b>Ufficio Creator</b><small id="office-name">canale Damiano Sette</small></div></div>
+    <div class="top-mid">
+      <div class="seg" id="seg"><button data-v="ufficio" class="on">Ufficio</button><button data-v="plancia">Plancia</button></div>
+      <button class="pill" id="pill-claude" title="Stato del collegamento con Claude"><i></i><span>Controllo…</span></button>
+      <button class="ghost" id="btn-sim" title="Guarda l'ufficio lavorare su un video di prova">Simulazione</button>
+      <button class="ghost" id="btn-view" title="Torna alla vista d'insieme">Vista ufficio</button>
+    </div>
+    <div class="top-right">
+      <button class="ghost" id="btn-team">Squadra</button>
+      <button class="ghost" id="btn-folder" title="Apri la cartella dell'ufficio nel Finder">Cartella</button>
+      <button class="icon" id="btn-settings" title="Impostazioni">⚙</button>
+    </div>
+  </header>
+
+  <aside id="left">
+    <section class="card" id="prod">
+      <h3>In produzione</h3>
+      <div id="video-list"><p class="muted">Nessun video ancora. Scrivi al Direttore: “Nuovo video”.</p></div>
+    </section>
+    <section class="card grow" id="diary">
+      <h3>Diario dell'ufficio <small id="diary-count"></small></h3>
+      <ol id="diary-list"></ol>
+    </section>
+  </aside>
+
+  <main id="stage">
+    <div id="loading"><div class="spinner"></div><p>Accendo le luci dell'ufficio…</p></div>
+    <div id="hint">Clicca un dipendente per la sua scheda · doppio clic per avvicinarti · trascina per girare</div>
+  </main>
+
+  <section id="plancia" class="hidden"></section>
+
+  <aside id="chat">
+    <div class="chat-head">
+      <img class="avatar" data-id="dir" alt="">
+      <div><b id="dir-name">Marco</b><small>Direttore di produzione</small></div>
+      <span class="state" id="dir-state">in ufficio</span>
+    </div>
+    <div id="messages"></div>
+    <div id="quick">
+      <button data-q="Direttore, nuovo video">Nuovo video</button>
+      <button data-q="Vai avanti">Vai avanti</button>
+      <button data-q="A che punto siamo?">A che punto siamo?</button>
+      <button data-q="Strategia, proponimi 5 idee per il prossimo video">5 idee</button>
+      <button data-q="Riepilogo settimanale">Riepilogo</button>
+    </div>
+    <form id="composer">
+      <button type="button" class="icon" id="btn-attach" title="Aggiungi file (girato, export di YouTube Studio…)">＋</button>
+      <textarea id="input" rows="1" placeholder="Scrivi al Direttore…  (Invio per mandare)"></textarea>
+      <button type="submit" id="btn-send" class="primary">Invia</button>
+      <button type="button" id="btn-stop" class="danger hidden">Ferma</button>
+    </form>
+  </aside>
+</div>
+
+<div id="modal" class="hidden"><div class="sheet" id="sheet"></div></div>
+<div id="toast" class="hidden"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

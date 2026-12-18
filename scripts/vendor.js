@@ -1,0 +1,10 @@
+const fs=require("fs"),path=require("path");
+const R=path.join(__dirname,"..");const V=path.join(R,"renderer","vendor");
+fs.rmSync(V,{recursive:true,force:true});fs.mkdirSync(path.join(V,"three"),{recursive:true});
+for(const f of ["three.module.js","three.core.js"])fs.copyFileSync(path.join(R,"node_modules/three/build",f),path.join(V,"three",f));
+fs.cpSync(path.join(R,"node_modules/three/examples/jsm"),path.join(V,"three","jsm"),{recursive:true,filter:(s)=>!/\/(libs\/(draco|basis|ammo|rhino3dm|opentype|tween|chevrotain|lottie|motion-controllers|zstddec|fflate)|offscreen|capabilities|webxr|nodes|tsl|inspector)/.test(s)||s.endsWith("fflate.module.js")});
+fs.copyFileSync(path.join(R,"node_modules/marked/lib/marked.esm.js"),path.join(V,"marked.esm.js"));
+fs.copyFileSync(path.join(R,"node_modules/dompurify/dist/purify.es.mjs"),path.join(V,"purify.es.mjs"));
+console.log("vendor ok");
+fs.writeFileSync(path.join(R,"renderer","reparti.js"),"// generato da reparti.json\nexport default "+fs.readFileSync(path.join(R,"renderer","reparti.json"),"utf8")+";\n");
+console.log("reparti.js ok");
