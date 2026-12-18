@@ -9,6 +9,7 @@ const { spawn, execFile } = require("child_process");
 const REPARTI = require("./renderer/reparti.json").reparti;
 const CANALE = require("./canale.js");
 const AGGIORNA = require("./aggiorna.js");
+const SINCRO = require("./sincro.js");
 
 const HOME = os.homedir();
 const CONFIG_PATH = () => path.join(app.getPath("userData"), "config.json");
@@ -504,6 +505,24 @@ async function controllaAggiornamenti(installaSubito) {
     return info;
   } catch (e) { console.error("aggiornamenti", e.message); return { errore: e.message }; }
 }
+// ------------------------------------------------------------------ Plancia: aggiornamento automatico da YouTube Studio
+async function sincroPlancia(motivo) {
+  if (!config.officeDir || SINCRO.inCorso()) return { ok: false };
+  const bin = await findClaude(); if (!bin) return { ok: false, error: "Claude Code non trovato" };
+  const env = await getShellEnv();
+  return SINCRO.aggiorna({ bin, env, office: config.officeDir, model: config.modelSincro || "sonnet",
+    onStato: (t) => send("canale:sync", { stato: "in_corso", testo: t, motivo }),
+    onFine: (r) => {
+      let importati = null;
+      if (r.zip) { try { importati = CANALE.importa(config.officeDir, r.zip).video; } catch (e) { console.error("import", e.message); } }
+      config.ultimaSincro = { il: new Date().toISOString(), ok: r.ok, testo: String(r.testo || "").slice(0, 300), importati }; saveConfig();
+      send("canale:sync", { stato: r.ok ? "fatto" : "errore", ...config.ultimaSincro });
+      send("office:canale", CANALE.tutto(config.officeDir));
+    } });
+}
+ipcMain.handle("canale:sync", () => sincroPlancia("a mano"));
+ipcMain.handle("canale:sync-info", () => ({ ultima: config.ultimaSincro || null, auto: config.autoPlancia !== false, inCorso: SINCRO.inCorso() }));
+ipcMain.handle("canale:set-auto", (_e, v) => { config.autoPlancia = !!v; saveConfig(); return true; });
 ipcMain.handle("app:check-update", () => controllaAggiornamenti(false));
 ipcMain.handle("app:install-update", async () => {
   const info = ultimoAgg?.disponibile ? ultimoAgg : await AGGIORNA.controlla({ versione: app.getVersion(), env: await getShellEnv() });
@@ -567,6 +586,11 @@ app.whenReady().then(async () => {
   if (app.isPackaged && !process.env.UC_SCREENSHOT) {
     setTimeout(() => controllaAggiornamenti(true), 4000);
     setInterval(() => controllaAggiornamenti(false), 6 * 3600e3);
+  }
+  // Plancia: si aggiorna da sola poco dopo l'avvio e poi ogni 4 ore (se non e' gia' fresca)
+  if (!process.env.UC_SCREENSHOT) {
+    const giro = () => { if (config.autoPlancia === false) return; const u = config.ultimaSincro?.il ? Date.parse(config.ultimaSincro.il) : 0; if (Date.now() - u > 3.5 * 3600e3) sincroPlancia("automatico"); };
+    setTimeout(giro, 90e3); setInterval(giro, 30 * 60e3);
   }
   // a ogni nuova versione dell'app aggiorna i reparti (tiene i file che Damiano ha personalizzato)
   try {

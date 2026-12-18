@@ -91,6 +91,6 @@ export function createDemoApi() {
     attach: async () => [], open: async () => false, openExternal: async (u) => window.open(u, "_blank"),
     canale: async () => ({ canale: { video: [], storico: [], cadenza: { lunghi: 1, shorts: 3 } }, calendario: { righe: [] } }),
     saveCanale: async () => null, importCanale: async () => ({ ok: false, error: "Nell'anteprima non posso leggere file: usa l'app sul Mac." }),
-    onClaude: (fn) => handlers.push(fn), onVideos: () => {}, onCanale: () => {},
+    onClaude: (fn) => handlers.push(fn), onVideos: () => {}, onCanale: () => {}, onSync: () => {}, syncInfo: async () => ({ auto: true }), syncCanale: async () => ({ ok: false, error: "Nell'anteprima non posso aprire YouTube Studio" }),
   };
 }

@@ -243,10 +243,14 @@ async function openSettings() {
       <small>Ogni dipendente puo' avere il suo: lo scegli nella sua scheda.</small></div>
     <div class="field"><label><input type="checkbox" id="o-browser"> Puo' usare il mio browser (Chrome)</label>
       <small>Il Direttore usa Chrome con l'estensione "Claude in Chrome" (gratis, dal Chrome Web Store): apre YouTube Studio, legge i numeri, compila pagine. Ti chiede il permesso per ogni sito nuovo, tranne in autonomia Totale.</small></div>
+    <div class="field"><label><input type="checkbox" id="o-sync"> Aggiorna la Plancia da sola ogni 4 ore</label>
+      <small>Paolo (Analytics) apre YouTube Studio nel tuo Chrome, legge iscritti, ore e video, e li porta nella Plancia. Solo lettura: non tocca niente su YouTube.</small></div>
     <div class="field"><label>Versione dell'app</label><div class="row"><span id="o-ver">${esc(s.versione || "")}</span><button class="ghost" id="o-upd">Cerca aggiornamenti</button></div></div>
     <div class="row end"><button class="ghost" id="o-setup">Collegamento</button><button class="ghost" id="o-new">Nuova conversazione</button><button class="primary" id="o-save">Salva</button></div>
   </div>`);
   $("#o-perm", sh).value = s.permissionMode || "acceptEdits"; $("#o-model", sh).value = s.model || ""; $("#o-browser", sh).checked = !!s.browser;
+  api.syncInfo?.().then((i) => { $("#o-sync", sh).checked = i?.auto !== false; });
+  $("#o-sync", sh).onchange = (e) => api.setAutoSync?.(e.target.checked);
   $("#o-upd", sh).onclick = async () => {
     $("#o-upd", sh).textContent = "Controllo…"; const r = await (api.checkUpdate?.() || null);
     if (!r || r.errore) { $("#o-upd", sh).textContent = "Non riesco a controllare"; toast(r?.errore || "Aggiornamenti non disponibili qui"); return; }
@@ -358,6 +362,13 @@ function vista(v) {
 }
 document.querySelectorAll("#seg button").forEach((b) => (b.onclick = () => vista(b.dataset.v)));
 api.onCanale?.((d) => plancia.set(d));
+api.onSync?.((d) => {
+  plancia.setSync(d);
+  office.setWorking?.("ana", d.stato === "in_corso");
+  if (d.stato === "in_corso") diary("ana", "legge i numeri da YouTube Studio");
+  if (d.stato === "fatto") diary("ana", "ha aggiornato la Plancia" + (d.importati ? ` (${d.importati} video)` : ""));
+  if (d.stato === "errore") diary("ana", "non e' riuscito ad aggiornare la Plancia");
+});
 addEventListener("resize", () => { if (plancia.visibile) plancia.render(); });
 api.onUpdate?.((u) => {
   if (u.stato) { pill("busy", u.stato === "installo" ? "Aggiorno l'app…" : u.stato); return; }

@@ -25,6 +25,7 @@
     "asar": true,
     "files": [
       "main.js",
+      "sincro.js",
       "aggiorna.js",
       "canale.js",
       "preload.js",

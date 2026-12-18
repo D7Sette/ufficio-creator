@@ -14,7 +14,8 @@ export class Plancia {
   }
   set(dati) { if (dati) this.dati = dati; this.render(); }
   setVideos(v) { this.videos = v || []; if (this.visibile) this.render(); }
-  async carica() { try { this.dati = await this.api.canale(); } catch { this.dati = null; } this.render(); }
+  async carica() { try { this.dati = await this.api.canale(); this.syncInfo = await this.api.syncInfo?.(); } catch { this.dati = this.dati || null; } this.render(); }
+  setSync(s) { this.sync = s; if (s.stato !== "in_corso") this.api.syncInfo?.().then((i) => { this.syncInfo = i; this.render(); }); else this.render(); }
   get visibile() { return !this.el.classList.contains("hidden"); }
 
   canale() {
@@ -41,8 +42,9 @@ export class Plancia {
         <div><h1>Plancia del canale</h1><p class="muted">${this.fonte(canale)}</p></div>
         <div class="row">
           ${this.esempio ? `<button class="ghost" data-a="esci-esempio">Torna ai tuoi dati</button>` : ""}
-          <button class="ghost" data-a="numeri">Inserisci numeri</button>
-          <button class="primary" data-a="importa">Importa da YouTube Studio</button>
+          <button class="ghost" data-a="importa" title="Importa a mano un export di YouTube Studio">Importa file</button>
+          <button class="ghost" data-a="numeri">Numeri e cadenza</button>
+          <button class="primary" data-a="sync" ${this.sync?.stato === "in_corso" ? "disabled" : ""}>${this.sync?.stato === "in_corso" ? "Aggiorno…" : "Aggiorna da YouTube Studio"}</button>
         </div>
       </div>
       ${vuoto && !this.esempio ? this.benvenuto() : `
@@ -64,15 +66,19 @@ export class Plancia {
     if (this.esempio) return `<span class="tag warn">Dati di esempio</span> numeri inventati per farti vedere la plancia`;
     const f = c.fonte;
     const agg = c.aggiornato ? `aggiornati il ${K.dataIt(c.aggiornato, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}` : "";
-    if (f) return `Dati da YouTube Studio (${esc(f.file)}, ${f.video} video) · ${agg}`;
-    if (c.iscritti != null) return `Numeri inseriti a mano · ${agg}`;
-    return "Nessun dato ancora";
+    const s = this.sync;
+    const auto = this.syncInfo?.auto !== false ? "si aggiorna da sola ogni 4 ore" : "aggiornamento automatico spento";
+    if (s?.stato === "in_corso") return `<span class="tag warn">● ${esc(window.UC_NOMI?.ana || "Paolo")} sta leggendo YouTube Studio nel tuo Chrome…</span>`;
+    const err = s?.stato === "errore" || (this.syncInfo?.ultima && !this.syncInfo.ultima.ok) ? ` · <span class="down">ultimo aggiornamento non riuscito</span>` : "";
+    if (f || c.iscritti != null) return `Dati da YouTube Studio${f ? ` (${f.video} video)` : ""} · ${agg} · ${auto}${err}`;
+    return `Nessun dato ancora · ${auto}${err}`;
   }
 
   benvenuto() {
     return `<section class="pl-card pl-hello">
       <h2>Colleghiamo i numeri del tuo canale</h2>
-      <p>La plancia usa i tuoi dati veri per stimare le views dei prossimi video e quando sblocchi i traguardi. Bastano 2 minuti, una volta ogni tanto.</p>
+      <p>La plancia usa i tuoi dati veri per stimare le views dei prossimi video e quando sblocchi i traguardi. Il modo piu' semplice: ${esc(window.UC_NOMI?.ana || "Paolo")} (Analytics) apre YouTube Studio nel tuo Chrome e legge tutto da solo, poi lo rifa' ogni 4 ore.</p>
+      <p><button class="primary" data-a="sync">Aggiorna da YouTube Studio</button> <small class="muted">Serve l'estensione "Claude in Chrome" e YouTube aperto col tuo account. Altrimenti usa uno dei due modi qui sotto.</small></p>
       <div class="pl-grid2">
         <div class="pl-way"><b>1 · Export di YouTube Studio</b> <span class="tag">consigliato</span>
           <ol><li>Apri <a href="#" data-a="studio">YouTube Studio</a> › <b>Analytics</b> › <b>Mostra altro</b> (in alto a destra).</li>
@@ -105,6 +111,7 @@ export class Plancia {
       ${tile("Ore · ultimi 12 mesi", K.nf(ore), ore != null ? `${Math.round((ore / obOre) * 100)}% delle ${K.nf(obOre)} per monetizzare` : "", bar(ore, obOre))}
       ${v28 != null ? tile("Views ultimi 28 giorni", K.compatto(v28), "dal grafico di YouTube Studio") : tile("Video analizzati", K.nf(bL.n), "video lunghi, ultimi 12 mesi")}
       ${tile("Video lungo tipico", s28 ? K.compatto(s28.mid) : "–", s28 ? `in 28 giorni · tra ${K.compatto(s28.lo)} e ${K.compatto(s28.hi)}` : "servono almeno 3 video")}
+      ${c.tempoReale48h != null ? tile("Views ultime 48 ore", K.compatto(c.tempoReale48h), "in tempo reale da Studio") : ""}
       ${tile("CTR tipico", bL.ctr != null ? K.nf(bL.ctr, 1) + "%" : "–", "percentuale di clic sulle copertine")}
       ${tile("% vista tipica", bL.perc != null ? K.nf(bL.perc, 0) + "%" : "–", bL.durata ? `su video di ~${Math.round(bL.durata / 60)} min` : "")}
     </div>`;
@@ -193,6 +200,7 @@ export class Plancia {
     const b = e.target.closest("[data-a]"); if (!b) return;
     e.preventDefault();
     const a = b.dataset.a;
+    if (a === "sync") { this.sync = { stato: "in_corso" }; this.render(); const r = await this.api.syncCanale?.(); if (!r?.ok) { this.sync = null; this.render(); this.toast(r?.error || "Aggiornamento gia' in corso"); } }
     if (a === "importa") {
       const r = await this.api.importCanale();
       if (r?.ok) { this.esempio = false; this.dati = r.dati; this.render(); this.toast(`Importati ${r.video} video${r.giorni ? ` e ${r.giorni} giorni di grafico` : ""}.`); }
