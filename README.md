@@ -6,4 +6,4 @@ App desktop per Mac: un ufficio 3D con 12 reparti AI (Claude Code) che lavorano 
 - Guida: [INSTALLA-L-APP.md](INSTALLA-L-APP.md).
 - L'app si aggiorna da sola: a ogni avvio controlla l'ultima release di questo repository.
 
-Per costruirla: `npm ci && node scripts/vendor.js && npx electron-builder --mac`. Una nuova versione si pubblica creando un tag `vX.Y.Z`: GitHub Actions costruisce gli zip e li mette nella release.
+Per costruirla: `npm ci && node scripts/vendor.js && npx electron-builder --mac`. Una nuova versione si pubblica alzando `version` in package.json sul ramo main: GitHub Actions costruisce gli zip e crea la release `vX.Y.Z`.

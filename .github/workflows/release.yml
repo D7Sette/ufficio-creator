@@ -1,7 +1,9 @@
 name: Costruisci app Mac
+# Si avvia da solo quando cambia la versione in package.json sul ramo main (o a mano da Actions).
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: ["package.json"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -33,8 +35,8 @@ jobs:
           done
           ls -la dist/*.zip
       - name: Pubblica la release
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Ufficio Creator ${GITHUB_REF_NAME#v}" --notes-file NOTE-VERSIONE.md
+          V=$(node -p "require('./package.json').version")
+          gh release create "v$V" dist/*.zip --target "$GITHUB_SHA" --title "Ufficio Creator $V" --notes-file NOTE-VERSIONE.md
