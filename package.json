@@ -1,7 +1,7 @@
 {
   "name": "ufficio-creator",
   "productName": "Ufficio Creator",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "L'ufficio AI del canale: parli col Direttore e guardi i reparti lavorare.",
   "main": "main.js",
   "author": "Ufficio Creator",

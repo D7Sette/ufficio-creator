@@ -43,6 +43,29 @@ export function stimaVideo(b, g = 28) {
 }
 
 // confronto di ogni video con la mediana del canale, a parita' di eta'
+// rende uniformi i dati scritti a mano o da Analytics (nomi dei campi, durate "12:34", numeri "9,6K")
+const numero = (x) => {
+  if (x == null || x === "") return null;
+  if (typeof x === "number") return x;
+  let t = String(x).trim().toLowerCase().replace(/\s/g, "");
+  let m = 1;
+  if (/(k|mila)$/.test(t)) { m = 1e3; t = t.replace(/(k|mila)$/, ""); } else if (/(m|mln|mio)$/.test(t)) { m = 1e6; t = t.replace(/(m|mln|mio)$/, ""); }
+  if (m > 1) t = t.replace(",", "."); else t = t.replace(/\.(?=\d{3}\b)/g, "").replace(",", ".");
+  const n = Number(t); return Number.isFinite(n) ? n * m : null;
+};
+const secondi = (x) => (typeof x === "string" && x.includes(":") ? x.split(":").reduce((a, v) => a * 60 + Number(v), 0) : numero(x));
+export function normalizza(canale) {
+  if (!canale) return canale;
+  const video = (canale.video || []).map((v) => {
+    const durata = secondi(v.durata ?? v.duration ?? v.durataSec);
+    const d = v.data || v.date || v.pubblicato || v.publishedAt || null;
+    const tipo = v.tipo === "short" || v.tipo === "lungo" ? v.tipo : /short/i.test(v.tipo || v.formato || "") ? "short" : durata != null && durata <= 180 ? "short" : "lungo";
+    return { ...v, titolo: v.titolo || v.title || v.id, data: d ? String(d).slice(0, 10) : null, durata, tipo,
+      views: numero(v.views ?? v.visualizzazioni), ore: numero(v.ore ?? v.oreVisione), iscritti: numero(v.iscritti), ctr: numero(v.ctr), perc: numero(v.perc) };
+  }).map((v) => (v.ore == null && v.views != null && v.durata ? { ...v, ore: (v.views * v.durata * (v.tipo === "short" ? 0.8 : 0.38)) / 3600, oreStimate: true } : v));
+  return { ...canale, iscritti: numero(canale.iscritti), ore12m: numero(canale.ore12m), shorts90: numero(canale.shorts90), tempoReale48h: numero(canale.tempoReale48h), video };
+}
+
 export function analisi(video, oggi = Date.now()) {
   const out = { lunghi: [], shorts: [] };
   for (const tipo of ["lungo", "short"]) {
@@ -203,14 +226,15 @@ export function traguardi({ canale, pro, oggi = Date.now() }) {
   const ore = pro.serie[0]?.ore;
   const sh = pro.serie[0]?.sh90;
   const prima = (t) => t && t < Date.parse(CAMBIO_YPP);
-  if (canale.giaPartner !== true) {
+  const soloBase = canale.giaPartner === true && canale.livelloPartner !== "completo" && (canale.livelloPartner === "base" || (ore != null && ore < 4000));
+  if (canale.giaPartner !== true || soloBase) {
     // Programma partner completo: 1.000 iscritti + 4.000 ore (dal 1/2/2027: 8.000 ore) oppure 10M (poi 20M) views Shorts in 90 giorni
     const t4 = quando(pro.serie, (s) => (s.iscritti ?? isc ?? 0) >= 1000 && s.ore >= 4000);
     const t8 = quando(pro.serie, (s) => (s.iscritti ?? isc ?? 0) >= 1000 && s.ore >= 8000 && s.t >= Date.parse(CAMBIO_YPP));
     const entroCambio = prima(t4);
     const serve = oreServeEntro(pro, Date.parse(CAMBIO_YPP) - DAY, 4000);
     const sett = Math.max(1, Math.round((Date.parse(CAMBIO_YPP) - oggi) / DAY / 7));
-    out.push({ id: "ypp", nome: "Monetizzazione (Programma partner)", icona: "€",
+    out.push({ id: "ypp", nome: soloBase ? "Annunci (Programma partner completo)" : "Monetizzazione (Programma partner)", icona: "€",
       dettaglio: entroCambio ? "1.000 iscritti + 4.000 ore di visualizzazione negli ultimi 12 mesi" : "Dal 1 feb 2027: 1.000 iscritti + 8.000 ore negli ultimi 12 mesi",
       valore: ore, obiettivo: entroCambio ? 4000 : 8000, unita: "ore", quando: entroCambio ? t4 : t8,
       avviso: entroCambio ? "Entri con le regole di oggi: dal 1 febbraio 2027 per chi non e' ancora dentro serviranno 8.000 ore."
@@ -218,7 +242,7 @@ export function traguardi({ canale, pro, oggi = Date.now() }) {
         : serve.videoInPiu && serve.videoInPiu <= 6 ? `Fino al 31 gennaio 2027 bastano 4.000 ore: ne mancano ~${serve.mancano.toLocaleString("it-IT")}, cioe' circa ${serve.videoInPiu} video lunghi in piu' del piano.`
         : `Fino al 31 gennaio 2027 bastano 4.000 ore, ma ne mancano ~${serve.mancano.toLocaleString("it-IT")} in ${sett} settimane: senza un video che esplode non ci si arriva, quindi qui conto le nuove 8.000.`,
       condIscritti: isc != null ? isc >= 1000 : null });
-    out.push({ id: "fan", nome: "Fan funding (abbonamenti al canale, Super Thanks)", icona: "♥",
+    if (!soloBase) out.push({ id: "fan", nome: "Fan funding (abbonamenti al canale, Super Thanks)", icona: "♥",
       dettaglio: "500 iscritti + 3.000 ore negli ultimi 12 mesi (oppure 3 milioni di views Shorts in 90 giorni)",
       valore: ore, obiettivo: 3000, unita: "ore", quando: quando(pro.serie, (s) => (s.iscritti ?? isc ?? 0) >= 500 && (s.ore >= 3000 || s.sh90 >= 3e6)) });
   }

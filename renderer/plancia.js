@@ -20,7 +20,7 @@ export class Plancia {
 
   canale() {
     if (this.esempio) return esempio();
-    return this.dati?.canale || { video: [], storico: [], cadenza: { lunghi: 1, shorts: 3 } };
+    return K.normalizza(this.dati?.canale || { video: [], storico: [], cadenza: { lunghi: 1, shorts: 3 } });
   }
 
   render() {
